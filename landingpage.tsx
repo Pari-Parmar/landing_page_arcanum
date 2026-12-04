@@ -4,7 +4,7 @@ import {
     ArrowRight, Play, Sparkles, Brain, Languages, Mic2, Network,
     BarChart3, ChevronDown, Menu, X,
     Shield, FileText,
-    Sun, Moon, CheckCircle2, Mail
+    Sun, Moon, CheckCircle2, Mail, Phone
 } from 'lucide-react';
 import './landing.css';
 import { ArcanumLogo } from './ArcanumLogo';
@@ -122,8 +122,11 @@ export const LandingPage: React.FC = () => {
     const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
     const [earlyAccessOpen, setEarlyAccessOpen] = useState(false);
     const [earlyEmail, setEarlyEmail] = useState('');
+    const [earlyMobile, setEarlyMobile] = useState('');
     const [earlyRole, setEarlyRole] = useState<'student' | 'educator' | 'institution' | 'other'>('student');
     const [earlySubmitted, setEarlySubmitted] = useState(false);
+    const [earlySubmitting, setEarlySubmitting] = useState(false);
+    const [earlyError, setEarlyError] = useState('');
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -174,13 +177,39 @@ export const LandingPage: React.FC = () => {
 
     const openEarlyAccess = () => {
         setMobileOpen(false);
+        setEarlyError('');
         setEarlyAccessOpen(true);
     };
 
-    const handleEarlyAccessSubmit = (e: React.FormEvent) => {
+    const handleEarlyAccessSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!earlyEmail.trim()) return;
-        setEarlySubmitted(true);
+        if (!earlyEmail.trim() || !earlyMobile.trim() || earlySubmitting) return;
+        setEarlySubmitting(true);
+        setEarlyError('');
+
+        try {
+            const response = await fetch('/api/contact', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    role: earlyRole,
+                    email: earlyEmail.trim(),
+                    mobile: earlyMobile.trim(),
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to save contact details');
+            }
+
+            setEarlySubmitted(true);
+            setEarlyEmail('');
+            setEarlyMobile('');
+        } catch {
+            setEarlyError('Could not submit right now. Please try again.');
+        } finally {
+            setEarlySubmitting(false);
+        }
     };
 
     const enter = () => {
@@ -612,6 +641,8 @@ export const LandingPage: React.FC = () => {
                     <div className="arc2-footer-bottom">
                         <span>© 2026 ARCANUM AI. All rights reserved.</span>
                         <div className="arc2-footer-bottom-links">
+                            <button onClick={openEarlyAccess}>Contact Us</button>
+                            <span className="arc2-dot">·</span>
                             <button onClick={() => setRoute('privacy')}>Privacy</button>
                             <span className="arc2-dot">·</span>
                             <button onClick={() => setRoute('terms')}>Terms</button>
@@ -707,12 +738,12 @@ export const LandingPage: React.FC = () => {
                                 <Sparkles size={28} color="#7c3aed" />
                             </div>
                             <h2 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 8px 0' }}>
-                                {earlySubmitted ? "You're on the list!" : "Sign Up for Early Access"}
+                                {earlySubmitted ? "You're on the list!" : "Contact Us & Early Access"}
                             </h2>
                             <p style={{ color: theme === 'dark' ? '#a1a1aa' : '#52525b', fontSize: '14px', lineHeight: 1.5, margin: 0 }}>
                                 {earlySubmitted
-                                    ? "Thank you for joining! We are rolling out private access batches weekly. Check your inbox soon."
-                                    : "Be the first to experience real-time lecture intelligence, vernacular comprehension, and adaptive tutoring."}
+                                    ? "Thank you for reaching out! We have received your details and will contact you soon."
+                                    : "Share your email and mobile number to request early access or connect with the ARCANUM team."}
                             </p>
                         </div>
 
@@ -794,8 +825,44 @@ export const LandingPage: React.FC = () => {
                                     </div>
                                 </div>
 
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px', color: theme === 'dark' ? '#a1a1aa' : '#71717a' }}>
+                                        Mobile Number:
+                                    </label>
+                                    <div style={{ position: 'relative' }}>
+                                        <Phone size={16} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} />
+                                        <input
+                                            type="tel"
+                                            required
+                                            value={earlyMobile}
+                                            onChange={(e) => setEarlyMobile(e.target.value)}
+                                            placeholder="+91 98765 43210"
+                                            pattern="[+0-9\s\-()]{7,20}"
+                                            title="Please enter a valid mobile number"
+                                            style={{
+                                                width: '100%',
+                                                padding: '12px 14px 12px 40px',
+                                                borderRadius: '12px',
+                                                border: `1px solid ${theme === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)'}`,
+                                                background: theme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                                                color: 'inherit',
+                                                fontSize: '14px',
+                                                outline: 'none',
+                                                boxSizing: 'border-box'
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+
+                                {earlyError && (
+                                    <div style={{ fontSize: '12px', color: '#ef4444', textAlign: 'center' }}>
+                                        {earlyError}
+                                    </div>
+                                )}
+
                                 <button
                                     type="submit"
+                                    disabled={earlySubmitting}
                                     className="arc2-black-button"
                                     style={{
                                         width: '100%',
@@ -804,10 +871,12 @@ export const LandingPage: React.FC = () => {
                                         padding: '12px',
                                         background: '#7c3aed',
                                         color: '#ffffff',
-                                        borderColor: '#7c3aed'
+                                        borderColor: '#7c3aed',
+                                        opacity: earlySubmitting ? 0.7 : 1,
+                                        cursor: earlySubmitting ? 'wait' : 'pointer'
                                     }}
                                 >
-                                    Request Early Access <ArrowRight size={16} />
+                                    {earlySubmitting ? 'Submitting...' : 'Submit Details'} <ArrowRight size={16} />
                                 </button>
                                 <span style={{ fontSize: '11px', textAlign: 'center', color: '#9ca3af' }}>
                                     🔒 No spam. Zero audio retention. FERPA &amp; COPPA compliant.

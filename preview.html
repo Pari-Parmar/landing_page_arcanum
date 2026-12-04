@@ -274,8 +274,11 @@
       const [selectedMember, setSelectedMember] = useState(null);
       const [earlyAccessOpen, setEarlyAccessOpen] = useState(false);
       const [earlyEmail, setEarlyEmail] = useState('');
+      const [earlyMobile, setEarlyMobile] = useState('');
       const [earlyRole, setEarlyRole] = useState('student');
       const [earlySubmitted, setEarlySubmitted] = useState(false);
+      const [earlySubmitting, setEarlySubmitting] = useState(false);
+      const [earlyError, setEarlyError] = useState('');
 
       useEffect(() => {
         const handleKeyDown = (e) => {
@@ -324,13 +327,36 @@
 
       const openEarlyAccess = () => {
         setMobileOpen(false);
+        setEarlyError('');
         setEarlyAccessOpen(true);
       };
 
-      const handleEarlyAccessSubmit = (e) => {
+      const handleEarlyAccessSubmit = async (e) => {
         e.preventDefault();
-        if (!earlyEmail.trim()) return;
-        setEarlySubmitted(true);
+        if (!earlyEmail.trim() || !earlyMobile.trim() || earlySubmitting) return;
+        setEarlySubmitting(true);
+        setEarlyError('');
+        try {
+          if (window.location.protocol.startsWith('http')) {
+            const response = await fetch('/api/contact', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                role: earlyRole,
+                email: earlyEmail.trim(),
+                mobile: earlyMobile.trim(),
+              }),
+            });
+            if (!response.ok) throw new Error('Request failed');
+          }
+          setEarlySubmitted(true);
+          setEarlyEmail('');
+          setEarlyMobile('');
+        } catch {
+          setEarlyError('Could not submit right now. Please try again.');
+        } finally {
+          setEarlySubmitting(false);
+        }
       };
 
       const enter = () => {
@@ -835,8 +861,43 @@
                       </div>
                     </div>
 
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px', color: theme === 'dark' ? '#a1a1aa' : '#71717a' }}>
+                        Mobile Number:
+                      </label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type="tel"
+                          required
+                          value={earlyMobile}
+                          onChange={(e) => setEarlyMobile(e.target.value)}
+                          placeholder="+91 98765 43210"
+                          pattern="[+0-9\s\-()]{7,20}"
+                          title="Please enter a valid mobile number"
+                          style={{
+                            width: '100%',
+                            padding: '12px 14px',
+                            borderRadius: '12px',
+                            border: `1px solid ${theme === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.12)'}`,
+                            background: theme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
+                            color: 'inherit',
+                            fontSize: '14px',
+                            outline: 'none',
+                            boxSizing: 'border-box'
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {earlyError && (
+                      <div style={{ fontSize: '12px', color: '#ef4444', textAlign: 'center' }}>
+                        {earlyError}
+                      </div>
+                    )}
+
                     <button
                       type="submit"
+                      disabled={earlySubmitting}
                       className="arc2-black-button"
                       style={{
                         width: '100%',
@@ -845,10 +906,11 @@
                         padding: '12px',
                         background: '#7c3aed',
                         color: '#ffffff',
-                        borderColor: '#7c3aed'
+                        borderColor: '#7c3aed',
+                        opacity: earlySubmitting ? 0.7 : 1
                       }}
                     >
-                      Request Early Access <ArrowRight size={16} />
+                      {earlySubmitting ? 'Submitting...' : 'Submit Details'} <ArrowRight size={16} />
                     </button>
                     <span style={{ fontSize: '11px', textAlign: 'center', color: '#9ca3af' }}>
                       🔒 No spam. Zero audio retention. FERPA &amp; COPPA compliant.
