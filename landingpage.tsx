@@ -236,6 +236,7 @@ export const LandingPage: React.FC = () => {
                         <button className={activeSection === 'vision' ? 'arc2-link-active' : ''} onClick={() => go('vision')}>Vision</button>
                         <button className={activeSection === 'team' ? 'arc2-link-active' : ''} onClick={() => go('team')}>Team</button>
                         <button className={activeSection === 'partner' ? 'arc2-link-active' : ''} onClick={() => go('partner')}>Partner</button>
+                        <button onClick={openEarlyAccess}>Contact Us</button>
                     </nav>
                     <div className="arc2-nav-actions">
                         {/* Compact Theme Toggle */}
@@ -327,7 +328,7 @@ export const LandingPage: React.FC = () => {
                         onClick={openEarlyAccess}
                         style={{ fontWeight: 700, color: '#b9a8ff', display: 'flex', alignItems: 'center', gap: '8px' }}
                     >
-                        Sign Up for Early Access <ArrowRight size={15} />
+                        Contact Us · Early Access <ArrowRight size={15} />
                     </button>
                 </div>}
             </header>
@@ -339,7 +340,7 @@ export const LandingPage: React.FC = () => {
                         <h1>Understand more.<br /><em>Learn without limits.</em></h1>
                         <p>ARCANUM transforms the way students experience academic information, bringing language, context, intelligence and progress into one beautifully connected environment.</p>
                         <div className="arc2-hero-actions">
-                            <button className="arc2-black-button" onClick={openEarlyAccess}>Sign Up for Early Access <ArrowRight size={17} /></button>
+                            <button className="arc2-black-button" onClick={openEarlyAccess}>Contact Us · Early Access <ArrowRight size={17} /></button>
                             <button className="arc2-quiet-button" onClick={() => go('demo-video')}><Play size={14} /> See how it works</button>
                         </div>
                     </div>
@@ -410,7 +411,7 @@ export const LandingPage: React.FC = () => {
                 <section className="arc2-vision" id="vision">
                     <div className="arc2-section-wrap arc2-vision-grid">
                         <div><div className="arc2-section-tag">03 / VISION</div><h2>From <em>information</em><br />to understanding.</h2></div>
-                        <div className="arc2-vision-copy"><p>Imagine a learning environment that listens to the lecture, understands the context, adapts explanations to the student and remembers what needs attention next.</p><p>That is the direction behind ARCANUM: a more human, intelligent and connected way to learn.</p><button className="arc2-outline-button" onClick={openEarlyAccess}>Sign Up for Early Access <ArrowRight size={15} /></button></div>
+                        <div className="arc2-vision-copy"><p>Imagine a learning environment that listens to the lecture, understands the context, adapts explanations to the student and remembers what needs attention next.</p><p>That is the direction behind ARCANUM: a more human, intelligent and connected way to learn.</p><button className="arc2-outline-button" onClick={openEarlyAccess}>Contact Us · Early Access <ArrowRight size={15} /></button></div>
                     </div>
                     <div className="arc2-vision-object" aria-hidden="true"><div className="arc2-glass-sphere"><span>ARCANUM</span></div><div className="arc2-vision-ring vr1" /><div className="arc2-vision-ring vr2" /><div className="arc2-vision-ring vr3" /></div>
                 </section>
@@ -656,7 +657,7 @@ export const LandingPage: React.FC = () => {
                         <div className="arc2-section-tag">07 / BEGIN</div>
                         <h2>Make learning<br /><em>feel clearer.</em></h2>
                         <p>Step into the ARCANUM environment and see what an intelligent learning layer can feel like.</p>
-                        <button className="arc2-white-button" onClick={openEarlyAccess}>Sign Up for Early Access <ArrowRight size={17} /></button>
+                        <button className="arc2-white-button" onClick={openEarlyAccess}>Contact Us · Early Access <ArrowRight size={17} /></button>
                     </div>
                 </section>
             </main>
