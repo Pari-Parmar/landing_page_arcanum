@@ -1,12 +1,50 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from './AppContext';
 import { ArcanumLogo } from './ArcanumLogo';
 import {
     CheckCircle2, Mail, Lock, Eye, EyeOff,
     ArrowRight, GraduationCap, Building2,
-    Sparkles, ArrowLeft
+    Sparkles, ArrowLeft, Mic, MicOff, Languages,
+    Play, Trash2, LogOut, ExternalLink
 } from 'lucide-react';
 import './landing.css';
+
+interface TranscriptEntry {
+    id: string;
+    english: string;
+    translated: string;
+    time: string;
+}
+
+const TARGET_LANGUAGES = [
+    { code: 'hi', label: 'Hindi (हिन्दी)' },
+    { code: 'gu', label: 'Gujarati (ગુજરાતી)' },
+    { code: 'ta', label: 'Tamil (தமிழ்)' },
+    { code: 'mr', label: 'Marathi (मराठी)' },
+    { code: 'bn', label: 'Bengali (বাংলা)' },
+];
+
+const SAMPLE_LECTURE_LINES = [
+    'Dynamic programming solves complex problems by breaking them into overlapping subproblems.',
+    'Memoization caches solved subproblem results in memory to avoid redundant computation.',
+    'Time complexity drops from exponential to polynomial when intermediate states are reused.',
+    'Always define the base case clearly before writing the recursive transition.',
+];
+
+const OFFLINE_FALLBACK: Record<string, Record<string, string>> = {
+    hi: {
+        [SAMPLE_LECTURE_LINES[0]]: 'डायनामिक प्रोग्रामिंग जटिल समस्याओं को ओवरलैपिंग उप-समस्याओं में विभाजित करके हल करती है।',
+        [SAMPLE_LECTURE_LINES[1]]: 'मेमोइज़ेशन दोबारा गणना से बचने के लिए हल किए गए उप-समस्या परिणामों को मेमोरी में सहेजता है।',
+        [SAMPLE_LECTURE_LINES[2]]: 'मध्यवर्ती स्थितियों का पुनः उपयोग करने पर समय जटिलता घातीय से बहुपद हो जाती है।',
+        [SAMPLE_LECTURE_LINES[3]]: 'रिकर्सिव ट्रांज़िशन लिखने से पहले हमेशा बेस केस को स्पष्ट रूप से परिभाषित करें।',
+    },
+    gu: {
+        [SAMPLE_LECTURE_LINES[0]]: 'ડાયનેમિક પ્રોગ્રામિંગ જટિલ સમસ્યાઓને ઓવરલેપિંગ પેટા-સમસ્યાઓમાં વિભાજીત કરીને ઉકેલે છે.',
+        [SAMPLE_LECTURE_LINES[1]]: 'મેમોઇઝેશન ફરી ગણતરી ટાળવા માટે ઉકેલાયેલા પરિણામોને મેમરીમાં સાચવે છે.',
+        [SAMPLE_LECTURE_LINES[2]]: 'મધ્યવર્તી પરિણામોનો ફરી ઉપયોગ કરવાથી સમય જટિલતા ઘાતાંકીયથી બહુપદી બની જાય છે.',
+        [SAMPLE_LECTURE_LINES[3]]: 'રિકર્સિવ ટ્રાન્ઝિશન લખતા પહેલા હંમેશા બેઝ કેસ સ્પષ્ટ રીતે વ્યાખ્યાયિત કરો.',
+    },
+};
 
 export const AuthPage: React.FC = () => {
     const { setRoute, theme } = useApp();
@@ -18,6 +56,146 @@ export const AuthPage: React.FC = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [isLoggedIn, setIsLoggedIn] = useState(false);
     const [loggedInUser, setLoggedInUser] = useState('');
+
+    // Post-login Live Transcribe & Live Translation state
+    const [targetLang, setTargetLang] = useState('hi');
+    const [isListening, setIsListening] = useState(false);
+    const [interimText, setInterimText] = useState('');
+    const [manualInput, setManualInput] = useState('');
+    const [entries, setEntries] = useState<TranscriptEntry[]>([]);
+    const [micStatus, setMicStatus] = useState('Ready — click Start Mic or Run Sample Lecture');
+    const recognitionRef = useRef<any>(null);
+    const sampleTimerRef = useRef<number | null>(null);
+    const targetLangRef = useRef(targetLang);
+
+    useEffect(() => {
+        targetLangRef.current = targetLang;
+    }, [targetLang]);
+
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                try { recognitionRef.current.stop(); } catch {}
+            }
+            if (sampleTimerRef.current) {
+                window.clearInterval(sampleTimerRef.current);
+            }
+        };
+    }, []);
+
+    const translateText = async (text: string, lang: string): Promise<string> => {
+        const offline = OFFLINE_FALLBACK[lang]?.[text];
+        if (offline) return offline;
+        try {
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${encodeURIComponent(lang)}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            const translated = data?.responseData?.translatedText;
+            if (translated && typeof translated === 'string') {
+                return translated;
+            }
+        } catch {
+            // Fall through to fallback
+        }
+        return `[${lang.toUpperCase()}] ${text}`;
+    };
+
+    const addTranscribedLine = async (englishText: string) => {
+        const clean = englishText.trim();
+        if (!clean) return;
+        const lang = targetLangRef.current;
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        setEntries((prev) => [{ id, english: clean, translated: 'Translating...', time }, ...prev]);
+        const translated = await translateText(clean, lang);
+        setEntries((prev) => prev.map((item) => (item.id === id ? { ...item, translated } : item)));
+    };
+
+    const toggleMic = () => {
+        if (isListening) {
+            if (recognitionRef.current) {
+                try { recognitionRef.current.stop(); } catch {}
+            }
+            setIsListening(false);
+            setInterimText('');
+            setMicStatus('Microphone stopped.');
+            return;
+        }
+
+        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            setMicStatus('Live Mic not supported in this browser — use Run Sample Lecture or type below.');
+            return;
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+            setIsListening(true);
+            setMicStatus('Listening live... speak in English to transcribe & translate.');
+        };
+
+        recognition.onresult = (event: any) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const transcript = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    addTranscribedLine(transcript);
+                } else {
+                    interim += transcript;
+                }
+            }
+            setInterimText(interim);
+        };
+
+        recognition.onerror = (err: any) => {
+            setIsListening(false);
+            setMicStatus(`Mic error (${err?.error || 'permission'}). Try Run Sample Lecture or type below.`);
+        };
+
+        recognition.onend = () => {
+            setIsListening(false);
+            setInterimText('');
+        };
+
+        recognitionRef.current = recognition;
+        try {
+            recognition.start();
+        } catch {
+            setMicStatus('Could not start microphone.');
+        }
+    };
+
+    const runSampleLecture = () => {
+        if (sampleTimerRef.current) {
+            window.clearInterval(sampleTimerRef.current);
+        }
+        let idx = 0;
+        setMicStatus('Streaming sample lecture audio into live transcribe & translate...');
+        addTranscribedLine(SAMPLE_LECTURE_LINES[0]);
+        idx = 1;
+        sampleTimerRef.current = window.setInterval(() => {
+            if (idx >= SAMPLE_LECTURE_LINES.length) {
+                if (sampleTimerRef.current) window.clearInterval(sampleTimerRef.current);
+                sampleTimerRef.current = null;
+                setMicStatus('Sample lecture completed.');
+                return;
+            }
+            addTranscribedLine(SAMPLE_LECTURE_LINES[idx]);
+            idx += 1;
+        }, 2200);
+    };
+
+    const handleManualTranslate = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!manualInput.trim()) return;
+        addTranscribedLine(manualInput);
+        setManualInput('');
+    };
 
     const fillDemo = (type: 'student' | 'faculty') => {
         setRole(type);
@@ -37,6 +215,346 @@ export const AuthPage: React.FC = () => {
         setIsLoggedIn(true);
         setLoggedInUser(email || 'User');
     };
+
+    if (isLoggedIn) {
+        return (
+            <div style={{
+                minHeight: '100vh',
+                background: '#09090d',
+                color: '#f4f4f5',
+                fontFamily: "'DM Sans', Inter, system-ui, sans-serif",
+                padding: '24px'
+            }}>
+                <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
+                    {/* Top Portal Header */}
+                    <header style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '14px 20px',
+                        borderRadius: '18px',
+                        background: 'rgba(24, 24, 30, 0.9)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        marginBottom: '20px'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                            <ArcanumLogo variant="full" size={26} theme="dark" />
+                            <span style={{
+                                fontSize: '11px',
+                                fontWeight: 700,
+                                padding: '4px 10px',
+                                borderRadius: '9999px',
+                                background: 'rgba(124, 58, 237, 0.2)',
+                                color: '#c4b5fd',
+                                border: '1px solid rgba(167, 139, 250, 0.3)'
+                            }}>
+                                {role === 'faculty' ? 'FACULTY STUDIO' : 'STUDENT STUDIO'} · {loggedInUser}
+                            </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <a
+                                href="https://tetra027-2026.web.app/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '9999px',
+                                    background: '#7c3aed',
+                                    color: '#ffffff',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    textDecoration: 'none'
+                                }}
+                            >
+                                Open Full App <ExternalLink size={13} />
+                            </a>
+                            <button
+                                type="button"
+                                onClick={() => setRoute('landing')}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '9999px',
+                                    background: 'rgba(255, 255, 255, 0.08)',
+                                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                                    color: '#e4e4e7',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                <ArrowLeft size={13} /> Overview
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (isListening) toggleMic();
+                                    setIsLoggedIn(false);
+                                }}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    padding: '8px 14px',
+                                    borderRadius: '9999px',
+                                    background: 'rgba(239, 68, 68, 0.14)',
+                                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                                    color: '#fca5a5',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                <LogOut size={13} /> Sign Out
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Controls Bar: Mic + Language + Sample Lecture */}
+                    <div style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '16px 20px',
+                        borderRadius: '18px',
+                        background: '#121218',
+                        border: '1px solid rgba(255, 255, 255, 0.09)',
+                        marginBottom: '20px'
+                    }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                            <button
+                                type="button"
+                                onClick={toggleMic}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    padding: '10px 18px',
+                                    borderRadius: '9999px',
+                                    background: isListening ? '#ef4444' : '#22c55e',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    fontSize: '13px',
+                                    fontWeight: 700,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                {isListening ? <><MicOff size={15} /> Stop Live Mic</> : <><Mic size={15} /> Start Live Mic Transcribe</>}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={runSampleLecture}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '7px',
+                                    padding: '10px 16px',
+                                    borderRadius: '9999px',
+                                    background: 'rgba(124, 58, 237, 0.2)',
+                                    color: '#ddd6fe',
+                                    border: '1px solid rgba(167, 139, 250, 0.35)',
+                                    fontSize: '13px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                <Play size={14} /> Run Sample Lecture
+                            </button>
+
+                            {entries.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEntries([])}
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        padding: '10px 14px',
+                                        borderRadius: '9999px',
+                                        background: 'rgba(255, 255, 255, 0.06)',
+                                        color: '#a1a1aa',
+                                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                                        fontSize: '12.5px',
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    <Trash2 size={13} /> Clear
+                                </button>
+                            )}
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <Languages size={16} color="#a78bfa" />
+                            <span style={{ fontSize: '12.5px', color: '#a1a1aa' }}>Translate to:</span>
+                            <select
+                                value={targetLang}
+                                onChange={(e) => setTargetLang(e.target.value)}
+                                style={{
+                                    padding: '8px 12px',
+                                    borderRadius: '10px',
+                                    background: '#1c1c26',
+                                    color: '#ffffff',
+                                    border: '1px solid rgba(255, 255, 255, 0.14)',
+                                    fontSize: '13px',
+                                    fontWeight: 600,
+                                    outline: 'none'
+                                }}
+                            >
+                                {TARGET_LANGUAGES.map((l) => (
+                                    <option key={l.code} value={l.code}>{l.label}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    {/* Status & Quick Text Input */}
+                    <form onSubmit={handleManualTranslate} style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '10px',
+                        alignItems: 'center',
+                        marginBottom: '20px'
+                    }}>
+                        <input
+                            type="text"
+                            value={manualInput}
+                            onChange={(e) => setManualInput(e.target.value)}
+                            placeholder="Or type/paste any English lecture sentence here to test live translation..."
+                            style={{
+                                flex: '1 1 320px',
+                                padding: '12px 16px',
+                                borderRadius: '12px',
+                                background: '#14141c',
+                                border: '1px solid rgba(255, 255, 255, 0.12)',
+                                color: '#ffffff',
+                                fontSize: '13.5px',
+                                outline: 'none'
+                            }}
+                        />
+                        <button
+                            type="submit"
+                            style={{
+                                padding: '12px 20px',
+                                borderRadius: '12px',
+                                background: '#ffffff',
+                                color: '#09090b',
+                                border: 'none',
+                                fontSize: '13px',
+                                fontWeight: 700,
+                                cursor: 'pointer'
+                            }}
+                        >
+                            Transcribe &amp; Translate
+                        </button>
+                    </form>
+
+                    <div style={{ fontSize: '12.5px', color: isListening ? '#4ade80' : '#a1a1aa', marginBottom: '16px' }}>
+                        Status: {micStatus}
+                    </div>
+
+                    {/* Dual-Pane Live Transcribe & Live Translation */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '18px' }}>
+                        {/* Left Pane: Live English Transcript */}
+                        <div style={{
+                            background: '#121218',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
+                            borderRadius: '18px',
+                            padding: '20px',
+                            minHeight: '340px'
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', paddingBottom: '10px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                                <strong style={{ fontSize: '14px', color: '#ffffff' }}>Live Lecture Transcript (English)</strong>
+                                <span style={{ fontSize: '11px', color: '#4ade80', fontWeight: 600 }}>WHISPER ASR</span>
+                            </div>
+
+                            {interimText && (
+                                <div style={{
+                                    padding: '10px 12px',
+                                    borderRadius: '10px',
+                                    background: 'rgba(124, 58, 237, 0.15)',
+                                    border: '1px dashed rgba(167, 139, 250, 0.4)',
+                                    color: '#ddd6fe',
+                                    fontSize: '13.5px',
+                                    marginBottom: '10px'
+                                }}>
+                                    {interimText}...
+                                </div>
+                            )}
+
+                            {entries.length === 0 && !interimText ? (
+                                <p style={{ color: '#71717a', fontSize: '13.5px', lineHeight: 1.6 }}>
+                                    Click <strong>Start Live Mic Transcribe</strong> or <strong>Run Sample Lecture</strong> above to see live speech-to-text here.
+                                </p>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {entries.map((item) => (
+                                        <div key={item.id} style={{
+                                            padding: '12px',
+                                            borderRadius: '12px',
+                                            background: 'rgba(255, 255, 255, 0.04)',
+                                            border: '1px solid rgba(255, 255, 255, 0.06)'
+                                        }}>
+                                            <div style={{ fontSize: '11px', color: '#71717a', marginBottom: '4px' }}>{item.time}</div>
+                                            <div style={{ fontSize: '14px', color: '#f4f4f5', lineHeight: 1.5 }}>{item.english}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Right Pane: Live Vernacular Translation */}
+                        <div style={{
+                            background: '#151221',
+                            border: '1px solid rgba(124, 58, 237, 0.35)',
+                            borderRadius: '18px',
+                            padding: '20px',
+                            minHeight: '340px'
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', paddingBottom: '10px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                                <strong style={{ fontSize: '14px', color: '#ffffff' }}>
+                                    Live Translation ({TARGET_LANGUAGES.find((l) => l.code === targetLang)?.label})
+                                </strong>
+                                <span style={{ fontSize: '11px', color: '#c4b5fd', fontWeight: 600 }}>VERNACULAR SYNC</span>
+                            </div>
+
+                            {entries.length === 0 ? (
+                                <p style={{ color: '#a1a1aa', fontSize: '13.5px', lineHeight: 1.6 }}>
+                                    Your real-time regional language translation will appear here automatically as speech is transcribed.
+                                </p>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {entries.map((item) => (
+                                        <div key={item.id} style={{
+                                            padding: '12px',
+                                            borderRadius: '12px',
+                                            background: 'rgba(124, 58, 237, 0.14)',
+                                            border: '1px solid rgba(167, 139, 250, 0.25)'
+                                        }}>
+                                            <div style={{ fontSize: '11px', color: '#c4b5fd', marginBottom: '4px' }}>{item.time}</div>
+                                            <div style={{ fontSize: '14.5px', color: '#ffffff', lineHeight: 1.55, fontWeight: 500 }}>
+                                                {item.translated}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div style={{

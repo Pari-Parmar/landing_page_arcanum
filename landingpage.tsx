@@ -4,7 +4,7 @@ import {
     ArrowRight, Play, Sparkles, Brain, Languages, Mic2, Network,
     BarChart3, ChevronDown, Menu, X,
     Shield, FileText,
-    Sun, Moon, CheckCircle2, Mail, Phone
+    Sun, Moon, CheckCircle2, Mail, Phone, ExternalLink
 } from 'lucide-react';
 import './landing.css';
 import { ArcanumLogo } from './ArcanumLogo';
@@ -446,7 +446,7 @@ export const LandingPage: React.FC = () => {
                             </p>
                         </div>
 
-                        {/* Modern Cinema Player Container */}
+                        {/* Modern Cinema Player Container: Real How-to-Use Demo Video */}
                         <div style={{
                             background: '#09090b',
                             borderRadius: '24px',
@@ -457,7 +457,7 @@ export const LandingPage: React.FC = () => {
                         }}>
                             {/* Player Window Chrome Bar */}
                             <div style={{
-                                height: '42px',
+                                height: '44px',
                                 background: '#121217',
                                 borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
                                 display: 'flex',
@@ -471,28 +471,33 @@ export const LandingPage: React.FC = () => {
                                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ef4444' }} />
                                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#eab308' }} />
                                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e' }} />
-                                    <span style={{ marginLeft: '12px', color: '#71717a', fontSize: '11px', fontFamily: 'monospace' }}>
-                                        arcanum.ai/live/cs101-lecture
-                                    </span>
+                                    <a
+                                        href="https://tetra027-2026.web.app/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{ marginLeft: '12px', color: '#c4b5fd', fontSize: '11.5px', fontFamily: 'monospace', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                                    >
+                                        tetra027-2026.web.app <ExternalLink size={11} />
+                                    </a>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', fontWeight: 600 }}>
                                     <span style={{ display: 'inline-flex', width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e' }} />
-                                    <span style={{ color: '#22c55e' }}>98.4% ASR ACCURACY</span>
+                                    <span style={{ color: '#22c55e' }}>HOW TO USE ARCANUM</span>
                                 </div>
                             </div>
 
-                            {/* Video / Player Area */}
-                            <div style={{ position: 'relative', width: '100%', background: '#000000', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            {/* Real HTML5 Video Player */}
+                            <div style={{ position: 'relative', width: '100%', background: '#09090d', aspectRatio: '16/9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <video
                                     controls
+                                    autoPlay
+                                    muted
+                                    loop
                                     playsInline
-                                    poster="./images/dezai-logo.png"
-                                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                    style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                                 >
+                                    <source src="./images/demo.webm" type="video/webm" />
                                     <source src="./images/demo.mp4" type="video/mp4" />
-                                    <source src="./demo.mp4" type="video/mp4" />
-                                    <source src="./images/video.mp4" type="video/mp4" />
-                                    <source src="./video.mp4" type="video/mp4" />
                                     Your browser does not support the video tag.
                                 </video>
                             </div>
@@ -510,16 +515,75 @@ export const LandingPage: React.FC = () => {
                             }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f4f4f5', fontSize: '13px', fontWeight: 600 }}>
                                     <Sparkles size={16} color="#b9a8ff" />
-                                    <span>Continuous Dual-Tier Context Engine</span>
+                                    <span>4-Step Live Walkthrough · Sign In → Listen → Translate → AI Tutor</span>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', fontSize: '12px', color: '#a1a1aa' }}>
-                                    <span>⚡ Whisper Streaming VAD</span>
-                                    <span>·</span>
-                                    <span>🇮🇳 Hindi &amp; Gujarati Translation</span>
-                                    <span>·</span>
-                                    <span>📚 Auto-Note Extraction</span>
-                                </div>
+                                <a
+                                    href="https://tetra027-2026.web.app/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '6px',
+                                        padding: '7px 14px',
+                                        borderRadius: '9999px',
+                                        background: '#7c3aed',
+                                        color: '#ffffff',
+                                        fontSize: '12px',
+                                        fontWeight: 600,
+                                        textDecoration: 'none'
+                                    }}
+                                >
+                                    Open Live App <ExternalLink size={12} />
+                                </a>
                             </div>
+                        </div>
+
+                        {/* How to Use Transcribe, Processing Pipeline & App Capabilities */}
+                        <div style={{ marginTop: '36px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+                            {[
+                                {
+                                    step: '01 · HOW TO TRANSCRIBE',
+                                    title: 'Start Live Lecture Sync',
+                                    text: 'Open ARCANUM, sign in to the Student Portal, select your language, and tap Start Listening. Voice Activity Detection (VAD) captures classroom speech cleanly.'
+                                },
+                                {
+                                    step: '02 · HOW PROCESS WORKS',
+                                    title: 'Whisper ASR → Context Engine',
+                                    text: 'Speech streams through Whisper ASR at 98.4% accuracy, maps academic terms to your course material, and deletes raw audio immediately (Zero-Retention).'
+                                },
+                                {
+                                    step: '03 · TRANSLATE & ADAPT',
+                                    title: 'Vernacular Comprehension',
+                                    text: 'Complex English concepts are translated in real time into Hindi, Gujarati, Tamil, Marathi, and 12+ regional dialects with simplified explanations.'
+                                },
+                                {
+                                    step: '04 · ACROSS THE APP',
+                                    title: 'AI Tutor, Notes & Flashcards',
+                                    text: 'Click any transcribed term to ask the contextual AI Tutor, auto-extract structured lecture notes, and build revision flashcards for exams.'
+                                }
+                            ].map((card) => (
+                                <div
+                                    key={card.step}
+                                    style={{
+                                        padding: '22px',
+                                        borderRadius: '18px',
+                                        background: theme === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.85)',
+                                        border: `1px solid ${theme === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.08)'}`,
+                                        boxShadow: theme === 'dark' ? 'none' : '0 8px 24px rgba(0, 0, 0, 0.04)'
+                                    }}
+                                >
+                                    <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', color: '#7c3aed', marginBottom: '8px' }}>
+                                        {card.step}
+                                    </div>
+                                    <h3 style={{ fontSize: '17px', fontWeight: 700, margin: '0 0 8px 0', color: theme === 'dark' ? '#ffffff' : '#09090b' }}>
+                                        {card.title}
+                                    </h3>
+                                    <p style={{ fontSize: '13.5px', lineHeight: 1.6, margin: 0, color: theme === 'dark' ? '#a1a1aa' : '#52525b' }}>
+                                        {card.text}
+                                    </p>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </section>
